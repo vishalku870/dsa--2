@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BST vs Hash Table — Student Record Lab</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7fb; --surface:#ffffff; --border:#e1e4ea; --ink:#171a21; --muted:#6a7180;
+  --bst:#4338ca; --bst-soft:#eceafd; --hash:#0d9488; --hash-soft:#e2f6f3;
+  --visit:#d97706; --visit-soft:#fef3e0; --ok:#16a34a; --ok-soft:#e7f7ec;
+  --bad:#dc2626; --bad-soft:#fdeaea; --dup:#b45309; --grid:rgba(67,56,202,0.05);
+  --display:'JetBrains Mono',ui-monospace,"SF Mono",Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1118; --surface:#171c26; --border:#2a3140; --ink:#e7eaf1; --muted:#8b93a3;
+    --bst-soft:#221f4d; --hash-soft:#103230; --visit-soft:#362a12; --ok-soft:#102a1c; --bad-soft:#331616;
+    --grid:rgba(129,140,248,0.06); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1118; --surface:#171c26; --border:#2a3140; --ink:#e7eaf1; --muted:#8b93a3;
+  --bst-soft:#221f4d; --hash-soft:#103230; --visit-soft:#362a12; --ok-soft:#102a1c; --bad-soft:#331616;
+  --grid:rgba(129,140,248,0.06); color-scheme:dark;
+}
+*{box-sizing:border-box;}
+@media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important;} }
+body{
+  margin:0;background-color:var(--bg);color:var(--ink);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:26px 26px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.mono{font-family:var(--display);}
+.wrap{max-width:1000px;margin:0 auto;padding:26px 16px 56px;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+header.hero{animation:fadeUp .55s ease both;margin-bottom:6px;}
+header.hero .kicker{margin:0 0 6px;font-size:.82rem;color:var(--muted);}
+header.hero h1{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,5vw,2.1rem);margin:0 0 8px;letter-spacing:-0.01em;}
+header.hero p.sub{margin:0;color:var(--muted);font-size:.95rem;max-width:62ch;line-height:1.5;}
+section{margin-top:18px;}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);align-items:center;}
+.legend .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+.dot.visit{background:var(--visit);} .dot.ok{background:var(--ok);} .dot.dup{background:var(--dup);} .dot.bad{background:var(--bad);}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(15,18,25,.04);}
+.field-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px;}
+.field-row input{flex:1 1 110px;min-width:0;padding:9px 11px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--ink);font-size:.95rem;}
+.field-row input:focus{outline:2px solid var(--bst);outline-offset:1px;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+button{cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:7px;font-size:.88rem;font-weight:600;transition:transform .12s ease;}
+button:active{transform:scale(.97);}
+button:focus-visible{outline:2px solid var(--bst);outline-offset:2px;}
+button[data-op="insert"]{background:var(--bst);color:#fff;border-color:var(--bst);}
+button[data-op="delete"]{background:var(--bad);color:#fff;border-color:var(--bad);}
+.btn-row.secondary button{font-weight:500;color:var(--muted);}
+.speed-row{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.84rem;color:var(--muted);}
+.speed-row input{flex:1;accent-color:var(--bst);}
+.message{font-size:.92rem;padding:11px 13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;min-height:1.2em;font-family:var(--display);line-height:1.5;}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media (max-width:720px){.panels{grid-template-columns:1fr;}}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;border-left:4px solid var(--bst);box-shadow:0 1px 3px rgba(15,18,25,.04);}
+.panel.hash{border-left-color:var(--hash);}
+.panel h2{font-size:.9rem;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;}
+.panel h2 .tag{font-family:var(--display);font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--bst-soft);color:var(--bst);}
+.panel.hash h2 .tag{background:var(--hash-soft);color:var(--hash);}
+.panel .hint{font-size:.75rem;color:var(--muted);font-weight:400;font-family:var(--display);}
+.scrollarea{overflow-x:auto;}
+#bstSvg{display:block;min-width:100%;}
+.node circle{fill:var(--bst-soft);stroke:var(--bst);stroke-width:1.6;transition:fill .25s ease,stroke .25s ease,filter .25s ease;}
+.node text{fill:var(--ink);font-size:13px;font-family:var(--display);text-anchor:middle;}
+.node.visit circle{fill:var(--visit-soft);stroke:var(--visit);filter:drop-shadow(0 0 5px var(--visit-soft));}
+.node.ok circle{fill:var(--ok-soft);stroke:var(--ok);filter:drop-shadow(0 0 5px var(--ok-soft));}
+.node.bad circle{fill:var(--bad-soft);stroke:var(--bad);}
+.node.dup circle{fill:var(--visit-soft);stroke:var(--dup);}
+.node.del circle{fill:var(--bad-soft);stroke:var(--bad);filter:drop-shadow(0 0 5px var(--bad-soft));}
+.edge{stroke:var(--border);stroke-width:1.6;}
+.empty-txt{fill:var(--muted);font-size:13px;}
+.buckets{display:flex;gap:9px;overflow-x:auto;padding-bottom:4px;}
+.bucket{flex:0 0 auto;min-width:48px;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.bucket-idx{font-family:var(--display);font-size:.78rem;color:var(--muted);border-bottom:2px solid var(--hash);padding-bottom:3px;width:100%;text-align:center;}
+.chip{font-family:var(--display);font-size:.82rem;background:var(--hash-soft);border:1.4px solid var(--hash);border-radius:6px;padding:4px 7px;min-width:28px;text-align:center;transition:background .25s ease,border-color .25s ease,filter .25s ease;}
+.chip.visit{background:var(--visit-soft);border-color:var(--visit);filter:drop-shadow(0 0 4px var(--visit-soft));}
+.chip.ok{background:var(--ok-soft);border-color:var(--ok);filter:drop-shadow(0 0 4px var(--ok-soft));}
+.chip.bad{background:var(--bad-soft);border-color:var(--bad);}
+.chip.dup{background:var(--visit-soft);border-color:var(--dup);}
+.chip.del{background:var(--bad-soft);border-color:var(--bad);filter:drop-shadow(0 0 4px var(--bad-soft));}
+.stats{display:flex;gap:10px;flex-wrap:wrap;}
+.stat{flex:1 1 110px;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:11px 12px;text-align:center;}
+.stat .num{display:block;font-family:var(--display);font-size:1.35rem;font-weight:700;}
+.stat .lbl{font-size:.74rem;color:var(--muted);}
+#statHeight{color:var(--bst);} #statChain{color:var(--hash);}
+.history{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+.history h2{font-size:.9rem;margin:0 0 7px;}
+#historyList{list-style:none;margin:0;padding:0;max-height:180px;overflow-y:auto;font-size:.82rem;color:var(--muted);font-family:var(--display);}
+#historyList li{padding:5px 0;border-bottom:1px solid var(--border);}
+#historyList li:last-child{border-bottom:none;}
+details.ref{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px 16px;}
+details.ref summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:.92rem;}
+.ref-body{padding-bottom:14px;}
+.ref-body h3{font-size:.85rem;margin:14px 0 8px;}
+table{width:100%;border-collapse:collapse;font-size:.82rem;}
+table th,table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);}
+table th{color:var(--muted);font-weight:600;}
+table td.mono{font-family:var(--display);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <p class="kicker">University Student Record Management System</p>
+    <h1>BST vs Hash Table</h1>
+    <p class="sub">The same student roll numbers live in both structures at once. Run an operation and watch exactly how many comparisons each one makes to get there.</p>
+  </header>
+
+  <section class="legend">
+    <span><span class="dot visit"></span>Visiting</span>
+    <span><span class="dot ok"></span>Found / inserted</span>
+    <span><span class="dot dup"></span>Duplicate</span>
+    <span><span class="dot bad"></span>Not found / removed</span>
+  </section>
+
+  <section class="card">
+    <div class="field-row">
+      <input id="inRoll" type="number" placeholder="Roll number">
+      <input id="inName" type="text" placeholder="Name (optional)">
+      <input id="inMarks" type="number" placeholder="Marks (optional)">
+    </div>
+    <div class="btn-row">
+      <button data-op="insert">Insert</button>
+      <button data-op="search">Search</button>
+      <button data-op="update">Update</button>
+      <button data-op="delete">Delete</button>
+    </div>
+    <div class="field-row" style="margin-top:12px">
+      <input id="inBulk" type="text" placeholder="Bulk insert, comma separated e.g. 12, 7, 35">
+      <button id="bulkBtn">Bulk insert</button>
+    </div>
+    <div class="btn-row secondary">
+      <button data-sample="sorted">Sorted sample</button>
+      <button data-sample="collide">Same-bucket sample</button>
+      <button data-sample="random">Random sample</button>
+      <button id="ascBtn">Ascending display</button>
+      <button id="clearBtn">Clear all</button>
+    </div>
+    <div class="speed-row">
+      <label for="speed">Animation speed</label>
+      <input id="speed" type="range" min="80" max="900" value="420">
+    </div>
+  </section>
+
+  <p id="message" class="message">Insert a roll number to begin.</p>
+
+  <section class="panels">
+    <div class="panel bst">
+      <h2>Binary Search Tree <span class="tag">BST</span></h2>
+      <div class="scrollarea"><svg id="bstSvg"></svg></div>
+    </div>
+    <div class="panel hash">
+      <h2>Hash Table <span class="tag">HASH</span></h2>
+      <p class="hint" style="margin:-6px 0 10px">M = 7, bucket = roll % 7</p>
+      <div id="buckets" class="buckets"></div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><span class="num" id="statCount">0</span><span class="lbl">records</span></div>
+    <div class="stat"><span class="num" id="statHeight">0</span><span class="lbl">BST height</span></div>
+    <div class="stat"><span class="num" id="statChain">0</span><span class="lbl">longest chain</span></div>
+    <div class="stat"><span class="num" id="statLoad">0.00</span><span class="lbl">load factor</span></div>
+  </section>
+
+  <section class="history">
+    <h2>Operation history</h2>
+    <ul id="historyList"></ul>
+  </section>
+
+  <details class="ref">
+    <summary>How BST and Hash Table compare</summary>
+    <div class="ref-body">
+      <h3>Time complexity</h3>
+      <table>
+        <tr><th>Operation</th><th>BST best</th><th>BST average</th><th>BST worst</th><th>Hash best/avg</th><th>Hash worst</th></tr>
+        <tr><td>Search</td><td class="mono">O(1)</td><td class="mono">O(log n)</td><td class="mono">O(n)</td><td class="mono">O(1)</td><td class="mono">O(n)</td></tr>
+        <tr><td>Insert</td><td class="mono">O(1)</td><td class="mono">O(log n)</td><td class="mono">O(n)</td><td class="mono">O(1)</td><td class="mono">O(n)</td></tr>
+        <tr><td>Delete</td><td class="mono">O(1)</td><td class="mono">O(log n)</td><td class="mono">O(n)</td><td class="mono">O(1)</td><td class="mono">O(n)</td></tr>
+        <tr><td>Ascending output</td><td class="mono">O(n)</td><td class="mono">O(n)</td><td class="mono">O(n)</td><td class="mono">O(n log n)</td><td class="mono">O(n log n)</td></tr>
+      </table>
+      <h3>Key difference</h3>
+      <table>
+        <tr><th>BST</th><th>Hash Table</th></tr>
+        <tr><td>Organizes keys by smaller/larger comparisons</td><td>Maps keys to buckets with a hash function</td></tr>
+        <tr><td>Gives sorted output directly via inorder traversal</td><td>Needs a separate sort for sorted output</td></tr>
+        <tr><td>Performance depends on tree height and balance</td><td>Performance depends on distribution and chain length</td></tr>
+        <tr><td>Can become skewed on sorted input</td><td>Many collisions create long chains</td></tr>
+      </table>
+    </div>
+  </details>
+</div>
+
+<script>
+let bstRoot=null, hashTable=[[],[],[],[],[],[],[]], recordCount=0;
+const highlightMap=new Map();
+const speedEl=document.getElementById('speed');
+const inRoll=document.getElementById('inRoll'), inName=document.getElementById('inName'), inMarks=document.getElementById('inMarks'), inBulk=document.getElementById('inBulk');
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function setMsg(t){document.getElementById('message').textContent=t;}
+function logHistory(t){
+  const li=document.createElement('li'); li.textContent=t;
+  const list=document.getElementById('historyList');
+  list.insertBefore(li,list.firstChild);
+  while(list.children.length>12) list.removeChild(list.lastChild);
+}
+
+/* ---- BST ---- */
+function bstFindPath(key){
+  const path=[]; let node=bstRoot;
+  while(node){ path.push(node.key); if(node.key===key) return {path,node}; node=key<node.key?node.left:node.right; }
+  return {path,node:null};
+}
+function bstInsert(key,name,marks){
+  if(!bstRoot){ bstRoot={key,name,marks,left:null,right:null}; return {path:[key],inserted:true}; }
+  const path=[]; let node=bstRoot;
+  while(true){
+    path.push(node.key);
+    if(node.key===key) return {path,inserted:false};
+    if(key<node.key){ if(!node.left){node.left={key,name,marks,left:null,right:null}; path.push(key); return {path,inserted:true};} node=node.left; }
+    else { if(!node.right){node.right={key,name,marks,left:null,right:null}; path.push(key); return {path,inserted:true};} node=node.right; }
+  }
+}
+function bstUpdate(key,name,marks){
+  const {path,node}=bstFindPath(key);
+  if(node){ if(name) node.name=name; if(marks!=null && !Number.isNaN(marks)) node.marks=marks; }
+  return {path,found:!!node};
+}
+function removeMin(node){ if(!node.left) return node.right; node.left=removeMin(node.left); return node; }
+function removeNode(node,key){
+  if(!node) return null;
+  if(key<node.key){ node.left=removeNode(node.left,key); return node; }
+  if(key>node.key){ node.right=removeNode(node.right,key); return node; }
+  if(!node.left) return node.right;
+  if(!node.right) return node.left;
+  let s=node.right; while(s.left) s=s.left;
+  node.key=s.key; node.name=s.name; node.marks=s.marks;
+  node.right=removeMin(node.right);
+  return node;
+}
+function bstHeight(node){ return node? 1+Math.max(bstHeight(node.left),bstHeight(node.right)) : 0; }
+function layoutBST(){
+  let xi=0; const list=[];
+  (function visit(node,depth){
+    if(!node) return;
+    visit(node.left,depth+1);
+    node._x=xi++; node._y=depth; list.push(node);
+    visit(node.right,depth+1);
+  })(bstRoot,0);
+  return list;
+}
+
+/* ---- Hash Table ---- */
+function bucketOf(key){ return ((key%7)+7)%7; }
+function hashFindPath(key){
+  const b=bucketOf(key), bucket=hashTable[b], path=[];
+  for(const rec of bucket){ path.push(rec.key); if(rec.key===key) return {path,bucket:b,rec}; }
+  return {path,bucket:b,rec:null};
+}
+function hashInsert(key,name,marks){
+  const b=bucketOf(key), bucket=hashTable[b], path=[];
+  for(const rec of bucket){ path.push(rec.key); if(rec.key===key) return {path,bucket:b,inserted:false}; }
+  bucket.push({key,name,marks}); path.push(key);
+  return {path,bucket:b,inserted:true};
+}
+function hashUpdate(key,name,marks){
+  const {path,bucket,rec}=hashFindPath(key);
+  if(rec){ if(name) rec.name=name; if(marks!=null && !Number.isNaN(marks)) rec.marks=marks; }
+  return {path,bucket,found:!!rec};
+}
+function hashRemove(key){
+  const {path,bucket,rec}=hashFindPath(key);
+  if(!rec) return {path,bucket,removed:false};
+  hashTable[bucket]=hashTable[bucket].filter(r=>r.key!==key);
+  return {path,bucket,removed:true};
+}
+
+/* ---- Render ---- */
+function renderBST(){
+  const svg=document.getElementById('bstSvg'); svg.innerHTML='';
+  const list=layoutBST();
+  if(!list.length){ svg.setAttribute('viewBox','0 0 300 110'); svg.innerHTML='<text x="150" y="55" text-anchor="middle" class="empty-txt">Tree is empty</text>'; return; }
+  const spacing=62, vspacing=72, r=21, padX=34, padY=34;
+  const maxX=Math.max(...list.map(n=>n._x)), maxY=Math.max(...list.map(n=>n._y));
+  const w=maxX*spacing+padX*2+r, h=maxY*vspacing+padY*2+r;
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`); svg.style.width=Math.max(w,300)+'px'; svg.style.height=h+'px';
+  const pos=n=>({x:n._x*spacing+padX+r,y:n._y*vspacing+padY+r});
+  let edges='', nodes='';
+  list.forEach(n=>{
+    const p=pos(n);
+    if(n.left){const c=pos(n.left); edges+=`<line x1="${p.x}" y1="${p.y}" x2="${c.x}" y2="${c.y}" class="edge"/>`;}
+    if(n.right){const c=pos(n.right); edges+=`<line x1="${p.x}" y1="${p.y}" x2="${c.x}" y2="${c.y}" class="edge"/>`;}
+  });
+  list.forEach(n=>{
+    const p=pos(n), cls=highlightMap.get('b'+n.key)||'';
+    nodes+=`<g class="node ${cls}"><circle cx="${p.x}" cy="${p.y}" r="${r}"/><text x="${p.x}" y="${p.y+4}">${n.key}</text></g>`;
+  });
+  svg.innerHTML=edges+nodes;
+}
+function renderHash(){
+  const wrap=document.getElementById('buckets'); wrap.innerHTML='';
+  for(let i=0;i<7;i++){
+    const col=document.createElement('div'); col.className='bucket';
+    col.innerHTML=`<div class="bucket-idx">${i}</div>`;
+    hashTable[i].forEach(rec=>{
+      const cls=highlightMap.get('h'+rec.key)||'';
+      const chip=document.createElement('div'); chip.className='chip '+cls; chip.textContent=rec.key;
+      col.appendChild(chip);
+    });
+    wrap.appendChild(col);
+  }
+}
+function renderAll(){ renderBST(); renderHash(); }
+function updateStats(){
+  document.getElementById('statCount').textContent=recordCount;
+  document.getElementById('statHeight').textContent=bstHeight(bstRoot);
+  document.getElementById('statChain').textContent=Math.max(0,...hashTable.map(b=>b.length));
+  document.getElementById('statLoad').textContent=(recordCount/7).toFixed(2);
+}
+
+/* ---- Animation ---- */
+async function animateBoth(bPath,hPath,bClass,hClass){
+  highlightMap.clear();
+  const n=Math.max(bPath.length,hPath.length);
+  for(let i=0;i<n;i++){
+    if(i<bPath.length) highlightMap.set('b'+bPath[i], i===bPath.length-1?bClass:'visit');
+    if(i<hPath.length) highlightMap.set('h'+hPath[i], i===hPath.length-1?hClass:'visit');
+    renderAll();
+    await sleep(Number(speedEl.value));
+  }
+}
+
+/* ---- Operations ---- */
+async function doInsert(){
+  const key=parseInt(inRoll.value); if(Number.isNaN(key)) return setMsg('Enter a roll number.');
+  const name=inName.value.trim(), marksVal=inMarks.value===''?null:Number(inMarks.value);
+  const b=bstInsert(key,name,marksVal), h=hashInsert(key,name,marksVal);
+  await animateBoth(b.path,h.path, b.inserted?'ok':'dup', h.inserted?'ok':'dup');
+  if(b.inserted){ recordCount++; setMsg(`Inserted roll ${key}. BST made ${b.path.length} comparison(s), Hash made ${h.path.length}.`); logHistory(`Insert ${key} — BST ${b.path.length} vs Hash ${h.path.length} comparisons.`); }
+  else { setMsg(`Roll ${key} already exists — duplicate keys are rejected.`); logHistory(`Insert ${key} rejected — duplicate.`); }
+  renderAll(); updateStats();
+}
+async function doSearch(){
+  const key=parseInt(inRoll.value); if(Number.isNaN(key)) return setMsg('Enter a roll number to search.');
+  const b=bstFindPath(key), h=hashFindPath(key);
+  await animateBoth(b.path,h.path, b.node?'ok':'bad', h.rec?'ok':'bad');
+  const rec=b.node||h.rec;
+  setMsg(rec? `Found roll ${key} — name: ${rec.name||'—'}, marks: ${rec.marks??'—'}. (BST ${b.path.length} vs Hash ${h.path.length} comparisons)` : `Roll ${key} not found in either structure. (BST ${b.path.length} vs Hash ${h.path.length} comparisons)`);
+  logHistory(`Search ${key} — ${rec?'found':'not found'} (BST ${b.path.length} vs Hash ${h.path.length}).`);
+}
+async function doUpdate(){
+  const key=parseInt(inRoll.value); if(Number.isNaN(key)) return setMsg('Enter a roll number to update.');
+  const name=inName.value.trim(), marksVal=inMarks.value===''?null:Number(inMarks.value);
+  const b=bstUpdate(key,name,marksVal), h=hashUpdate(key,name,marksVal);
+  await animateBoth(b.path,h.path, b.found?'ok':'bad', h.found?'ok':'bad');
+  if(b.found||h.found){ setMsg(`Updated roll ${key}.`); logHistory(`Updated roll ${key}.`); }
+  else { setMsg(`Roll ${key} not found — nothing updated.`); logHistory(`Update ${key} failed — not found.`); }
+  renderAll();
+}
+async function doDelete(){
+  const key=parseInt(inRoll.value); if(Number.isNaN(key)) return setMsg('Enter a roll number to delete.');
+  const b=bstFindPath(key), h=hashFindPath(key);
+  const exists=!!b.node||!!h.rec;
+  await animateBoth(b.path,h.path, b.node?'del':'bad', h.rec?'del':'bad');
+  if(exists){ bstRoot=removeNode(bstRoot,key); hashRemove(key); recordCount--; setMsg(`Deleted roll ${key}.`); logHistory(`Deleted roll ${key}.`); }
+  else { setMsg(`Roll ${key} not found — nothing to delete.`); logHistory(`Delete ${key} failed — not found.`); }
+  highlightMap.clear(); renderAll(); updateStats();
+}
+function bulkInsert(keys){
+  let added=0,dups=0;
+  keys.forEach(k=>{ const b=bstInsert(k,'',null), h=hashInsert(k,'',null); if(b.inserted){added++;recordCount++;} else dups++; });
+  highlightMap.clear(); renderAll(); updateStats();
+  setMsg(`Bulk insert done: ${added} added, ${dups} duplicate(s) skipped.`);
+  logHistory(`Bulk insert [${keys.join(', ')}] — ${added} added, ${dups} duplicate(s).`);
+}
+function showAscending(){
+  const order=[]; (function io(n){ if(!n)return; io(n.left); order.push(n.key); io(n.right); })(bstRoot);
+  const hashOrder=hashTable.flat().map(r=>r.key).sort((a,b)=>a-b);
+  setMsg(`BST inorder: ${order.join(', ')||'(empty)'}  |  Hash collected + sorted: ${hashOrder.join(', ')||'(empty)'}`);
+  logHistory('Ascending display — BST inorder vs hash collect-and-sort.');
+}
+function clearAll(){
+  bstRoot=null; hashTable=[[],[],[],[],[],[],[]]; recordCount=0; highlightMap.clear();
+  document.getElementById('historyList').innerHTML='';
+  renderAll(); updateStats(); setMsg('Cleared. Insert a roll number to begin.');
+}
+
+const samples={sorted:[7,14,21,28,35,42,49],collide:[7,14,21,28,35],random:[23,5,41,12,33,8,19]};
+document.querySelectorAll('[data-op]').forEach(btn=>btn.addEventListener('click',()=>{
+  const op=btn.dataset.op;
+  if(op==='insert')doInsert(); else if(op==='search')doSearch(); else if(op==='update')doUpdate(); else if(op==='delete')doDelete();
+}));
+document.getElementById('bulkBtn').addEventListener('click',()=>{
+  const keys=inBulk.value.split(',').map(s=>parseInt(s.trim())).filter(n=>!Number.isNaN(n));
+  if(keys.length) bulkInsert(keys); else setMsg('Enter comma-separated roll numbers.');
+});
+document.querySelectorAll('[data-sample]').forEach(btn=>btn.addEventListener('click',()=>bulkInsert(samples[btn.dataset.sample])));
+document.getElementById('ascBtn').addEventListener('click',showAscending);
+document.getElementById('clearBtn').addEventListener('click',clearAll);
+
+renderAll(); updateStats();
+</script>
+</body>
+</html>
